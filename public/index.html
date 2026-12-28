@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>FreeAPI 控制台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">◈</span>
+      <div>
+        <h1>FreeAPI 控制台</h1>
+        <p class="sub">免费模型渠道 · 密钥 · 每日额度</p>
+      </div>
+    </div>
+    <button id="addBtn" class="btn primary">＋ 添加密钥</button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">概览</button>
+    <button data-tab="keys">密钥</button>
+    <button data-tab="providers">渠道</button>
+    <button data-tab="tasks">签到</button>
+    <button data-tab="alerts">提醒 <span id="alertDot" class="dot hidden"></span></button>
+  </nav>
+
+  <main>
+    <section id="tab-overview" class="tab active"></section>
+    <section id="tab-keys" class="tab"></section>
+    <section id="tab-providers" class="tab"></section>
+    <section id="tab-tasks" class="tab"></section>
+    <section id="tab-alerts" class="tab"></section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalTitle">添加密钥</h2>
+        <button id="modalClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="keyForm" class="form">
+        <label class="field">
+          <span>渠道</span>
+          <select id="fProvider" required></select>
+          <small id="providerHint" class="hint"></small>
+        </label>
+        <label class="field">
+          <span>备注名（可选）</span>
+          <input id="fLabel" maxlength="80" placeholder="例如：主账号 / 备用" />
+        </label>
+        <label class="field">
+          <span>API Key</span>
+          <input id="fKey" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key" />
+          <small id="keyHint" class="hint"></small>
+        </label>
+        <label class="field">
+          <span>Base URL</span>
+          <input id="fBase" spellcheck="false" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>模型（可选）</span>
+          <div class="row-inline">
+            <input id="fModel" list="modelList" spellcheck="false" autocomplete="off" placeholder="留空则自动挑选" />
+            <button type="button" id="fetchModels" class="btn ghost small">拉取模型</button>
+          </div>
+          <datalist id="modelList"></datalist>
+          <small id="modelStatus" class="hint"></small>
+        </label>
+        <label class="field">
+          <span>到期日（可选）</span>
+          <input id="fExpires" type="date" />
+        </label>
+        <label class="field">
+          <span>备注（可选）</span>
+          <input id="fNote" maxlength="500" placeholder="例如：每日 100 次，用完换下一个" />
+        </label>
+        <div class="form-actions">
+          <button type="button" id="cancelBtn" class="btn ghost">取消</button>
+          <button type="submit" id="saveBtn" class="btn primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="taskModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="taskModalTitle">添加 CK 签到任务</h2>
+        <button id="taskModalClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="taskForm" class="form">
+        <label class="field">
+          <span>平台</span>
+          <select id="tProvider"></select>
+          <small id="tProviderHint" class="hint"></small>
+        </label>
+        <label class="field">
+          <span>任务名（可选）</span>
+          <input id="tName" maxlength="80" placeholder="例如：主账号每日签到" />
+        </label>
+        <label class="field">
+          <span>Cookie（CK）</span>
+          <textarea id="tCookie" rows="3" spellcheck="false" autocomplete="off" placeholder="从浏览器请求头里复制整段 Cookie"></textarea>
+          <small id="cookieHint" class="hint">CK 等同于登录凭证，只保存在本机，请勿外传。</small>
+        </label>
+        <label class="field">
+          <span>签到 URL</span>
+          <input id="tUrl" spellcheck="false" autocomplete="off" placeholder="https://..." />
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>方法</span>
+            <select id="tMethod">
+              <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>每天执行</span>
+            <input id="tSchedule" type="time" value="08:00" />
+          </label>
+        </div>
+        <label class="field">
+          <span>自定义请求头（JSON，可选）</span>
+          <textarea id="tHeaders" rows="2" spellcheck="false" placeholder='{"referer":"https://...","x-csrf-token":"..."}'></textarea>
+        </label>
+        <label class="field">
+          <span>请求体（POST 时可选）</span>
+          <textarea id="tBody" rows="2" spellcheck="false" placeholder='{"foo":"bar"}'></textarea>
+        </label>
+        <label class="field">
+          <span>成功关键字（可选，逗号分隔）</span>
+          <input id="tSuccess" placeholder="成功,已签到,ok" />
+        </label>
+        <label class="field">
+          <span>失败关键字（可选，逗号分隔）</span>
+          <input id="tFail" placeholder="未登录,失败" />
+        </label>
+        <label class="check-line">
+          <input id="tEnabled" type="checkbox" checked />
+          <span>启用（每天到点自动执行）</span>
+        </label>
+        <details class="help-box">
+          <summary>怎么找到签到请求？</summary>
+          <ol>
+            <li>浏览器登录平台，打开签到页。</li>
+            <li>开发者工具 → Network，点一次“签到”。</li>
+            <li>找到那条请求，复制为 cURL，把 URL、请求头、请求体、Cookie 填到这里。</li>
+            <li>先点“立即签到”确认成功，再交给定时执行。</li>
+          </ol>
+        </details>
+        <div class="form-actions">
+          <button type="button" id="taskCancelBtn" class="btn ghost">取消</button>
+          <button type="submit" id="taskSaveBtn" class="btn primary">保存任务</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <footer class="foot">
+    本工具只做本地记录与连通测试，不自动注册、不绕过验证码。CK 签到仅用于你自己账号，规则与风险以各平台为准。
+  </footer>
+
+  <script>window.__PANEL_TOKEN__ = "__PANEL_TOKEN_VALUE__";</script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# 本地密钥 / CK / 余额缓存（含敏感凭据，绝不提交）
+data/state.json
+data/state.json.tmp
+data/state.json.broken-*
+
+# 运行时杂项
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+{
+  "name": "freeapi-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "本地免费模型 API 密钥管理面板（手动注册/签到，不自动刷额度）",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
