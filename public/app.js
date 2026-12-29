@@ -334,7 +334,7 @@
   function renderTasks() {
     const tasks = S.tasks || [];
     const html = [];
-    const rewardProviders = S.providers.filter((p) => p.reward);
+    const rewardProviders = S.providers.filter((p) => p.reward || p.balanceKind);
     const balMap = S.balances || {};
     const known = Object.values(balMap).filter((b) => b?.ok).length;
     const totals = (S.stats.balances || []).map((b) => {
@@ -372,7 +372,7 @@
       html.push(`<div class="reward-item">
         <div class="reward-main">
           <div class="reward-name">${esc(p.name)} <span class="reward-tag">${p.apiCompatible === false ? '产品内' : 'API 余额'}</span></div>
-          <div class="reward-amount">🎁 ${esc(p.reward)}</div>
+          <div class="reward-amount">${p.reward ? '🎁 ' + esc(p.reward) : esc(p.freeForm || '按量计费')}</div>
           ${balHtml}
         </div>
         <div class="reward-actions">

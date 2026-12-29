@@ -350,6 +350,34 @@ const BALANCE_PARSERS = {
     };
   },
 
+  // Numes 管理密钥：GET /api/v1/credits?currency=USD 返回 total_credits / total_usage
+  numesCredits(json) {
+    const d = unwrap(json);
+    const credits = pickNum(d, ['total_credits']);
+    const usage = pickNum(d, ['total_usage']);
+    const currency = d.currency || 'USD';
+    return {
+      available: credits !== null && usage !== null ? credits - usage : null,
+      total: credits, used: usage,
+      unit: currency === 'BTC' ? '₿' : '$', currency, kind: 'money',
+      ok: credits !== null && usage !== null,
+    };
+  },
+
+  // Numes 推理密钥：GET /api/v1/key 返回 key 自身的额度与用量
+  numesKey(json) {
+    const d = unwrap(json);
+    const limit = pickNum(d, ['limit']);
+    const remaining = pickNum(d, ['limit_remaining']);
+    const usage = pickNum(d, ['usage']);
+    const currency = d.billing_currency || 'USD';
+    return {
+      available: remaining, total: limit, used: usage,
+      unit: currency === 'BTC' ? '₿' : '$', currency, kind: 'money',
+      ok: remaining !== null,
+    };
+  },
+
   // AMD Radeon Cloud：每日额度（美元）
   amd(json) {
     const d = unwrap(json);
@@ -510,6 +538,47 @@ async function runBalance(provider, cred) {
   }
 
   try {
+    if (kind === 'numes') {
+      const api = 'https://api.numes.ai/api/v1';
+      const key = String(cred.key || '').trim();
+      if (!key) return { at, ok: false, message: '需要 Numes 密钥（sk- 推理密钥或 mk- 管理密钥）' };
+      const headers = { accept: 'application/json', 'user-agent': DEFAULT_UA, authorization: `Bearer ${key}` };
+      if (key.startsWith('mk-')) {
+        // 管理密钥可读账户余额，USD / BTC 分开记账
+        let usd = null;
+        for (const cur of ['USD', 'BTC']) {
+          const r = await upstream(`${api}/credits?currency=${cur}`, { headers }, 12000);
+          if (!r.ok) {
+            if (cur === 'USD') {
+              const msg = r.json?.error?.message || r.json?.message || '';
+              return { at, ok: false, status: r.status, message: `HTTP ${r.status}${msg ? ' · ' + String(msg).slice(0, 100) : ''}` };
+            }
+            continue;
+          }
+          const parsed = BALANCE_PARSERS.numesCredits(r.json);
+          if (!parsed.ok) continue;
+          if (!usd || (parsed.total || 0) > (usd.total || 0)) usd = parsed;
+          if (cur === 'USD' && (parsed.total || 0) > 0) break;
+        }
+        if (!usd) return { at, ok: false, message: '响应里没有找到余额字段' };
+        return { at, ...usd };
+      }
+      // 推理密钥：读自身额度与用量
+      const r = await upstream(`${api}/key`, { headers }, 12000);
+      if (!r.ok) {
+        const msg = r.json?.error?.message || r.json?.message || '';
+        return { at, ok: false, status: r.status, message: `HTTP ${r.status}${msg ? ' · ' + String(msg).slice(0, 100) : ''}` };
+      }
+      const parsed = BALANCE_PARSERS.numesKey(r.json);
+      if (!parsed.ok) {
+        return {
+          at, ok: false,
+          message: '该推理密钥未设额度上限，账户余额需用 Numes 管理密钥（mk-）查询',
+        };
+      }
+      return { at, ...parsed };
+    }
+
     if (kind === 'newapi') {
       if (!base && !cred.key && !cred.cookie) {
         return { at, ok: false, message: '需要先添加密钥或签到任务来提供凭据' };

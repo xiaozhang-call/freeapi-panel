@@ -1322,5 +1322,33 @@
     "checkinHint": "New-API：POST /api/user/checkin；Cookie 登录通常需加 new-api-user 请求头，或用访问令牌 Bearer。",
     "apiCompatible": true,
     "balanceKind": "newapi"
+  },
+  {
+    "id": "numes",
+    "name": "Numes",
+    "group": "聚合网关",
+    "baseUrl": "https://api.numes.ai/api/v1",
+    "consoleUrl": "https://numes.ai/dashboard/billing?budget_ccy=USD",
+    "docsUrl": "https://numes.ai/docs/quickstart",
+    "freeForm": "预付费按量计费；模型 ID 加 :free 可走零价免费端点",
+    "limits": "USD / BTC 余额分开记账、互不转换；:free 只路由到零价端点，无免费端点时返回 404 且不计费，不会回退到付费；普通模型按上游价计费、无请求加价。",
+    "notes": "OpenAI 兼容。余额查询：管理密钥（mk-）用 /api/v1/credits；推理密钥（sk-）用 /api/v1/key 查自身额度与用量（未设上限时显示不出余额）。",
+    "cardRequired": true,
+    "phoneRequired": false,
+    "region": "需可访问 api.numes.ai 的网络",
+    "risk": "stable",
+    "verifiedAt": "2026-12-29",
+    "checkin": false,
+    "keyless": false,
+    "keyHint": "sk- 推理密钥（调用模型）；mk- 管理密钥（查账户余额）",
+    "defaultModel": "",
+    "freeModelPattern": ":free$",
+    "tags": [
+      "按量计费",
+      ":free 免费路由",
+      "管理密钥查余额"
+    ],
+    "apiCompatible": true,
+    "balanceKind": "numes"
   }
 ]
